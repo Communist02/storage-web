@@ -11,10 +11,16 @@ interface CollectionPageProps {
     collection: Collection;
 }
 
+interface FileTypeFinal {
+    mask: string;
+    name: string;
+    description: string;
+}
+
 interface CollectionInfo {
     title: string;
     description: string;
-    types: Array<any>;
+    file_types: Array<FileTypeFinal>;
     tags: Array<string>;
 }
 
@@ -262,6 +268,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
         } else {
             message.error('Произошла ошибка! ' + response);
         }
+        setIsModalOpenIndexingCollection(false);
     }
 
     const columns = [
@@ -338,9 +345,9 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
         }
 
         const types = [];
-        if (collectionInfo.types) {
-            for (const item of collectionInfo.types) {
-                types.push(<Tag>{item.type}: {item.description}</Tag>);
+        if (collectionInfo.file_types) {
+            for (const item of collectionInfo.file_types) {
+                types.push(<Tag>{item.mask} - {item.name}: {item.description}</Tag>);
             }
         }
         itemsInfo = [
@@ -559,7 +566,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                         </Form.Item>
 
                         <Form.Item label="Описание типов файлов">
-                            <Form.List name='types'>
+                            <Form.List name='file_types'>
                                 {(subFields, subOpt) => (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {subFields.map(subField => (
@@ -616,7 +623,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                     okButtonProps={{ loading: isIndexingCollection }}
                     onCancel={() => setIsModalOpenIndexingCollection(false)}
                 >
-                    <p>Вы действительно переиндексировать {collection.name} ?</p>
+                    <p>Вы действительно хотите переиндексировать все файлы в коллекции {collection.name} ?</p>
                 </Modal>
             </>
         );
