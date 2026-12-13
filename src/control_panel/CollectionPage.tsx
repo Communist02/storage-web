@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
-import { Button, Flex, Modal, Select, Segmented, Table, Popconfirm, Empty, Tag, Descriptions, Dropdown, Space, Tooltip, Form, Input, Checkbox, Spin, App } from 'antd';
-import { DeleteOutlined, DownOutlined, EditOutlined, CloseOutlined } from '@ant-design/icons';
+import { Button, Flex, Modal, Select, Segmented, Table, Popconfirm, Empty, Tag, Descriptions, Dropdown, Space, Tooltip, Form, Input, Checkbox, Spin, App, type SelectProps } from 'antd';
+import { DeleteOutlined, DownOutlined, EditOutlined, CloseOutlined, SyncOutlined } from '@ant-design/icons';
 import type { Collection } from '../App'
 import { apiClient } from '../api';
 
@@ -31,10 +31,17 @@ interface Access {
     type_name: string;
 }
 
+interface FileType {
+    name: string;
+    title: string;
+    description: string | null;
+}
+
 function CollectionPage({ collection, getCollections, open, setOpen }: CollectionPageProps) {
     const [isModalOpenRemove, setIsModalOpenRemove] = useState(false);
     const [isModalOpenAccess, setIsModalOpenAccess] = useState(false);
     const [isModalOpenEditCollection, setIsModalOpenEditCollection] = useState(false);
+    const [isModalOpenIndexingCollection, setIsModalOpenIndexingCollection] = useState(false);
     const [users, setUsers] = useState<Option[]>([]);
     const [access, setAccess] = useState<Access[]>([]);
     const [collectionInfo, setCollectionInfo] = useState<CollectionInfo | null>(null);
@@ -42,6 +49,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
     const [accessTypes, setAccessTypes] = useState<Option[]>([]);
     const [accessTypeId, setAccessTypeId] = useState<number | null>(null);
     const [accessId, setAccessId] = useState<number | null>(null);
+    const [fileTypes, setFileTypes] = useState<SelectProps['options']>([]);
     const [isAccessToAll, setIsAccessAll] = useState(collection.is_access_all);
     const [groupMode, setGroupMode] = useState(false);
     const lastId = useRef(-1);
@@ -49,12 +57,31 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
     const [isRemovingCollection, setIsRemovingCollection] = useState(false);
     const [isUpdatingGiveAccess, setIsUpdatingGiveAccess] = useState(false);
     const [isUpdatingAccess, setIsUpdatingAccess] = useState(false);
+    const [isIndexingCollection, setIsIndexingCollection] = useState(false);
     const { message } = App.useApp();
 
     const getAccess = async () => {
         const response = await apiClient.getAccessToCollection(collection.id);
         if (response.status === 200) {
             setAccess(response.data);
+        }
+    }
+
+    const getFileTypes = async () => {
+        const response = await apiClient.getFileTypes();
+        if (response.status === 200) {
+            const fileTypes: FileType[] = response.data;
+            const result: SelectProps['options'] = [];
+            for (let fileType of fileTypes) {
+                result.push(
+                    {
+                        value: fileType.name,
+                        label: fileType.title,
+                        title: fileType.description?.toString()
+                    }
+                );
+            }
+            setFileTypes(result);
         }
     }
 
@@ -71,6 +98,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
         lastId.current = collection.id;
         getAccess();
         getInfo();
+        getFileTypes();
     }
 
     async function showModalAccess() {
@@ -225,6 +253,17 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
         }
     }
 
+    async function handleOkIndexingCollection() {
+        setIsIndexingCollection(true);
+        const response = await apiClient.indexCollection(collection.id);
+        setIsIndexingCollection(false);
+        if (response.status === 200) {
+            message.success('Коллекция индексирована');
+        } else {
+            message.error('Произошла ошибка! ' + response);
+        }
+    }
+
     const columns = [
         {
             title: 'Тип получателя',
@@ -348,7 +387,8 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                             <Space>
                                 {collection.name}
                                 {collection.access_type_id === 1 && <>
-                                    <Tooltip title='Редактировать информацию'><Button onClick={() => setIsModalOpenEditCollection(true)} icon={<EditOutlined />} /></Tooltip>
+                                    <Tooltip title='Редактировать информацию'><Button onClick={() => setIsModalOpenEditCollection(true)} icon={<EditOutlined />} type='primary' /></Tooltip>
+                                    <Tooltip title='Переиндексировать'><Button onClick={() => setIsModalOpenIndexingCollection(true)} icon={<SyncOutlined />} /></Tooltip>
                                     <Tooltip title="Удалить коллекцию"><Button color="danger" variant="outlined" icon={<DeleteOutlined />} onClick={() => setIsModalOpenRemove(true)} /></Tooltip>
                                 </>}
                                 {collection.type === 'access_to_all' &&
@@ -524,9 +564,25 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {subFields.map(subField => (
                                             <Space key={subField.key} align='start'>
-                                                <Form.Item noStyle name={[subField.name, 'type']} initialValue={''}>
-                                                    <Input style={{ width: '120px' }} placeholder="Тип файла" />
-                                                </Form.Item>
+                                                <Space vertical>
+                                                    <Form.Item noStyle name={[subField.name, 'mask']} initialValue={''}>
+                                                        <Input style={{ width: '200px' }} placeholder="Маска имени файла" />
+                                                    </Form.Item>
+                                                    <Form.Item noStyle name={[subField.name, 'name']}>
+                                                        <Select
+                                                            style={{ width: '200px' }}
+                                                            placeholder="Тип файла"
+                                                            options={fileTypes}
+                                                            onChange={(value) => {
+                                                                const selected = fileTypes?.find((t) => t.value === value);
+                                                                form.setFieldValue(
+                                                                    ['types', subField.name, 'description'],
+                                                                    selected?.title ?? ''
+                                                                );
+                                                            }}
+                                                        />
+                                                    </Form.Item>
+                                                </Space>
                                                 <Form.Item noStyle name={[subField.name, 'description']} initialValue={''}>
                                                     <Input.TextArea style={{ resize: 'both' }} placeholder="Описание" />
                                                 </Form.Item>
@@ -551,6 +607,16 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                             )}
                         </Form.Item> */}
                     </Form>
+                </Modal>
+                <Modal
+                    title="Индексирование коллекции"
+                    open={isModalOpenIndexingCollection}
+                    okText='Индексировать'
+                    onOk={handleOkIndexingCollection}
+                    okButtonProps={{ loading: isIndexingCollection }}
+                    onCancel={() => setIsModalOpenIndexingCollection(false)}
+                >
+                    <p>Вы действительно переиндексировать {collection.name} ?</p>
                 </Modal>
             </>
         );

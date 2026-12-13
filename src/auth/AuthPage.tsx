@@ -15,6 +15,12 @@ export function getCookie(name: string) {
     return null;
 }
 
+export const isLocalhost =
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1" ||
+    location.hostname === "::1" ||
+    location.hostname === "[::1]";
+
 function AuthPage() {
     const auth = useAuth();
 
@@ -28,11 +34,13 @@ function AuthPage() {
     if (auth.isAuthenticated) {
         body = <Spin description="Идет процесс входа" size='large' />;
         const sid = getCookie('sid');
-        if (!sid) {
-            auth.removeUser();
-            // location.reload();
-        } else if (sid !== auth.user?.profile.sid) {
-            auth.signinSilent();
+        if (!isLocalhost) {
+            if (!sid) {
+                auth.removeUser();
+                // location.reload();
+            } else if (sid !== auth.user?.profile.sid) {
+                auth.signinSilent();
+            }
         }
     } else if (auth.isLoading || auth.user && auth.user.expired) {
         body = <Spin description="Идет процесс входа" size='large' />;

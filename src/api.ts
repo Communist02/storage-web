@@ -426,6 +426,23 @@ export class ApiClient {
         }
     };
 
+    public getFileTypes = async () => {
+        try {
+            const response = await this.api.get('/file_types');
+            return response;
+        } catch (error) {
+            return this.handleError(error as AxiosError, "");
+        }
+    };
+
+    public indexCollection = async (collection_id: number) => {
+        try {
+            const response = await this.api.post('/collections/' + collection_id + '/indexing');
+            return response;
+        } catch (error) {
+            return this.handleError(error as AxiosError, "");
+        }
+    };
 }
 
 export const apiClient = new ApiClient();
