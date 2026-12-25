@@ -543,7 +543,7 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                             <Input.TextArea />
                         </Form.Item>
 
-                        <Form.Item label="Ключевые слова для категоризации">
+                        <Form.Item label="Ключевые слова для категоризации" layout="vertical">
                             <Form.List name='tags'>
                                 {(subFields, subOpt) => (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -565,31 +565,30 @@ function CollectionPage({ collection, getCollections, open, setOpen }: Collectio
                             </Form.List>
                         </Form.Item>
 
-                        <Form.Item label="Описание типов файлов">
+                        <Form.Item label="Описание типов файлов" layout="vertical">
                             <Form.List name='file_types'>
                                 {(subFields, subOpt) => (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {subFields.map(subField => (
                                             <Space key={subField.key} align='start'>
-                                                <Space vertical>
-                                                    <Form.Item noStyle name={[subField.name, 'mask']} initialValue={''}>
-                                                        <Input style={{ width: '200px' }} placeholder="Маска имени файла" />
-                                                    </Form.Item>
-                                                    <Form.Item noStyle name={[subField.name, 'name']}>
-                                                        <Select
-                                                            style={{ width: '200px' }}
-                                                            placeholder="Тип файла"
-                                                            options={fileTypes}
-                                                            onChange={(value) => {
-                                                                const selected = fileTypes?.find((t) => t.value === value);
-                                                                form.setFieldValue(
-                                                                    ['types', subField.name, 'description'],
-                                                                    selected?.title ?? ''
-                                                                );
-                                                            }}
-                                                        />
-                                                    </Form.Item>
-                                                </Space>
+                                                <Form.Item noStyle name={[subField.name, 'mask']} initialValue={''}>
+                                                    <Input style={{ width: '200px' }} placeholder="Маска имени файла" />
+                                                </Form.Item>
+                                                <Form.Item noStyle name={[subField.name, 'name']}>
+                                                    <Select
+                                                        style={{ width: '200px' }}
+                                                        placeholder="Тип файла"
+                                                        options={fileTypes}
+                                                        onChange={(value) => {
+                                                            const selected = fileTypes?.find((t) => t.value === value);
+                                                            form.setFieldValue(
+                                                                ['types', subField.name, 'description'],
+                                                                selected?.title ?? ''
+                                                            );
+                                                        }}
+                                                    />
+                                                </Form.Item>
+
                                                 <Form.Item noStyle name={[subField.name, 'description']} initialValue={''}>
                                                     <Input.TextArea style={{ resize: 'both' }} placeholder="Описание" />
                                                 </Form.Item>
